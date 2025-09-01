@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precision Stopwatch</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #64748b;
+            --secondary-hover: #475569;
+            --success-color: #22c55e;
+            --danger-color: #ef4444;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        [data-theme="dark"] {
+            --background: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--background);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 0.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--border-color);
+        }
+
+        .timer-card {
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            width: 100%;
+        }
+
+        .timer-display {
+            font-size: 4rem;
+            font-weight: 700;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 1.5rem;
+            line-height: 1;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: var(--secondary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: #dc2626;
+        }
+
+        .laps-card {
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            width: 100%;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .laps-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .laps-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .laps-container {
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .laps-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .laps-table th {
+            text-align: left;
+            padding: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            position: sticky;
+            top: 0;
+            background-color: var(--card-bg);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .laps-table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .laps-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .export-btn {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .export-btn:hover:not(:disabled) {
+            background-color: #16a34a;
+        }
+
+        .keyboard-hint {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        @media (max-width: 640px) {
+            .timer-display {
+                font-size: 3rem;
+            }
+            
+            button {
+                padding: 0.75rem 1rem;
+                font-size: 0.875rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .controls button {
+                width: 100%;
+                max-width: 250px;
+                justify-content: center;
+            }
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Precision Stopwatch</h1>
+            <button class="theme-toggle" aria-label="Toggle dark/light mode">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+        </header>
+
+        <main>
+            <div class="timer-card">
+                <div class="timer-display" aria-live="polite" role="status">00:00:00.000</div>
+                <div class="controls">
+                    <button id="startPauseBtn" class="btn-primary">Start</button>
+                    <button id="lapBtn" class="btn-secondary" disabled>Lap</button>
+                    <button id="resetBtn" class="btn-danger">Reset</button>
+                </div>
+                <p class="keyboard-hint">
+                    Keyboard shortcuts: Space (Start/Pause), L (Lap), R (Reset)
+                </p>
+            </div>
+
+            <div class="laps-card">
+                <div class="laps-header">
+                    <h2 class="laps-title">Laps</h2>
+                    <button id="exportBtn" class="export-btn" disabled>Export CSV</button>
+                </div>
+                <div class="laps-container">
+                    <table class="laps-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Lap Time</th>
+                                <th>Total Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lapsBody">
+                            <!-- Laps will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        class Stopwatch {
+            constructor() {
+                this.startTime = 0;
+                this.accumulatedTime = 0;
+                this.isRunning = false;
+                this.animationFrameId = null;
+                this.laps = [];
+                
+                // DOM elements
+                this.timerDisplay = document.querySelector('.timer-display');
+                this.startPauseBtn = document.getElementById('startPauseBtn');
+                this.lapBtn = document.getElementById('lapBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.exportBtn = document.getElementById('exportBtn');
+                this.lapsBody = document.getElementById('lapsBody');
+                this.themeToggle = document.querySelector('.theme-toggle');
+                
+                // Bind methods
+                this.toggle = this.toggle.bind(this);
+                this.lap = this.lap.bind(this);
+                this.reset = this.reset.bind(this);
+                this.exportLaps = this.exportLaps.bind(this);
+                this.updateTimer = this.updateTimer.bind(this);
+                this.handleKeyPress = this.handleKeyPress.bind(this);
+                this.toggleTheme = this.toggleTheme.bind(this);
+                
+                // Initialize
+                this.loadState();
+                this.setupEventListeners();
+                this.updateButtonStates();
+                this.renderLaps();
+                
+                // If was running when page was closed, continue running
+                if (this.isRunning) {
+                    this.start();
+                } else {
+                    this.updateDisplay(this.accumulatedTime);
+                }
+            }
+            
+            setupEventListeners() {
+                this.startPauseBtn.addEventListener('click', this.toggle);
+                this.lapBtn.addEventListener('click', this.lap);
+                this.resetBtn.addEventListener('click', this.reset);
+                this.exportBtn.addEventListener('click', this.exportLaps);
+                this.themeToggle.addEventListener('click', this.toggleTheme);
+                
+                document.addEventListener('keydown', this.handleKeyPress);
+                
+                // Handle visibility change to maintain accuracy
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && this.isRunning) {
+                        this.pause(true);
+                    } else if (!document.hidden && this.wasRunningOnHide) {
+                        this.start();
+                    }
+                });
+            }
+            
+            handleKeyPress(e) {
+                // Debounce rapid keypresses
+                if (e.repeat) return;
+                
+                switch(e.code) {
+                    case 'Space':
+                        e.preventDefault();
+                        this.toggle();
+                        break;
+                    case 'KeyL':
+                        e.preventDefault();
+                        if (!this.lapBtn.disabled) this.lap();
+                        break;
+                    case 'KeyR':
+                        e.preventDefault();
+                        if (this.isRunning) {
+                            if (confirm('Stopwatch is running. Are you sure you want to reset?')) {
+                                this.reset();
+                            }
+                        } else {
+                            this.reset();
+                        }
+                        break;
+                }
+            }
+            
+            toggle() {
+                if (this.isRunning) {
+                    this.pause();
+                } else {
+                    this.start();
+                }
+            }
+            
+            start() {
+                if (!this.isRunning) {
+                    this.startTime = performance.now() - this.accumulatedTime;
+                    this.isRunning = true;
+                    this.wasRunningOnHide = false;
+                    this.updateButtonStates();
+                    this.updateTimer();
+                    this.saveState();
+                }
+            }
+            
+            pause(byVisibilityChange = false) {
+                if (this.isRunning) {
+                    this.isRunning = false;
+                    this.accumulatedTime = performance.now() - this.startTime;
+                    
+                    if (byVisibilityChange) {
+                        this.wasRunningOnHide = true;
+                    } else {
+                        this.wasRunningOnHide = false;
+                    }
+                    
+                    if (this.animationFrameId) {
+                        cancelAnimationFrame(this.animationFrameId);
+                        this.animationFrameId = null;
+                    }
+                    
+                    this.updateButtonStates();
+                    this.saveState();
+                }
+            }
+            
+            updateTimer() {
+                if (this.isRunning) {
+                    const currentTime = performance.now();
+                    this.accumulatedTime = currentTime - this.startTime;
+                    
+                    this.updateDisplay(this.accumulatedTime);
+                    
+                    this.animationFrameId = requestAnimationFrame(this.updateTimer);
+                }
+            }
+            
+            updateDisplay(time) {
+                // Only update the display if the time has changed by at least 10ms
+                // to prevent unnecessary DOM updates
+                const formattedTime = this.formatTime(time);
+                if (this.lastDisplayedTime !== formattedTime) {
+                    this.timerDisplay.textContent = formattedTime;
+                    this.lastDisplayedTime = formattedTime;
+                }
+            }
+            
+            lap() {
+                if (this.isRunning) {
+                    const lapTime = this.accumulatedTime;
+                    const previousLapTime = this.laps.length > 0 ? this.laps[0].totalTime : 0;
+                    const lapDuration = lapTime - previousLapTime;
+                    
+                    this.laps.unshift({
+                        number: this.laps.length + 1,
+                        lapTime: lapDuration,
+                        totalTime: lapTime
+                    });
+                    
+                    this.renderLaps();
+                    this.saveState();
+                }
+            }
+            
+            reset() {
+                this.pause();
+                this.accumulatedTime = 0;
+                this.laps = [];
+                this.updateDisplay(0);
+                this.renderLaps();
+                this.saveState();
+            }
+            
+            formatTime(milliseconds) {
+                const hours = Math.floor(milliseconds / 3600000);
+                const minutes = Math.floor((milliseconds % 3600000) / 60000);
+                const seconds = Math.floor((milliseconds % 60000) / 1000);
+                const ms = Math.floor(milliseconds % 1000);
+                
+                if (hours > 0) {
+                    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+                } else {
+                    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+                }
+            }
+            
+            formatLapTime(milliseconds) {
+                const minutes = Math.floor(milliseconds / 60000);
+                const seconds = Math.floor((milliseconds % 60000) / 1000);
+                const ms = Math.floor(milliseconds % 1000);
+                
+                return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+            }
+            
+            renderLaps() {
+                this.lapsBody.innerHTML = '';
+                
+                if (this.laps.length === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="3" style="text-align: center; color: var(--text-secondary);">No laps recorded yet</td>`;
+                    this.lapsBody.appendChild(row);
+                    this.exportBtn.disabled = true;
+                } else {
+                    this.exportBtn.disabled = false;
+                    
+                    this.laps.forEach(lap => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${lap.number}</td>
+                            <td>${this.formatLapTime(lap.lapTime)}</td>
+                            <td>${this.formatTime(lap.totalTime)}</td>
+                        `;
+                        this.lapsBody.appendChild(row);
+                    });
+                }
+            }
+            
+            updateButtonStates() {
+                this.startPauseBtn.textContent = this.isRunning ? 'Pause' : 'Start';
+                this.lapBtn.disabled = !this.isRunning;
+            }
+            
+            exportLaps() {
+                if (this.laps.length === 0) return;
+                
+                let csvContent = "Lap Number,Lap Time (ms),Lap Time (formatted),Total Time (ms),Total Time (formatted)\n";
+                
+                // Laps are stored with most recent first, but for CSV we want chronological order
+                const chronologicalLaps = [...this.laps].reverse();
+                
+                chronologicalLaps.forEach(lap => {
+                    csvContent += `${lap.number},${lap.lapTime},"${this.formatLapTime(lap.lapTime)}",${lap.totalTime},"${this.formatTime(lap.totalTime)}"\n`;
+                });
+                
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.setAttribute('href', url);
+                link.setAttribute('download', 'laps.csv');
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+            
+            saveState() {
+                const state = {
+                    isRunning: this.isRunning,
+                    startTime: this.startTime,
+                    accumulatedTime: this.accumulatedTime,
+                    laps: this.laps,
+                    theme: document.documentElement.getAttribute('data-theme') || 'light'
+                };
+                
+                try {
+                    localStorage.setItem('stopwatchState', JSON.stringify(state));
+                } catch (e) {
+                    console.warn('Could not save state to localStorage', e);
+                }
+            }
+            
+            loadState() {
+                try {
+                    const savedState = localStorage.getItem('stopwatchState');
+                    if (savedState) {
+                        const state = JSON.parse(savedState);
+                        
+                        this.isRunning = state.isRunning || false;
+                        this.startTime = state.startTime || 0;
+                        this.accumulatedTime = state.accumulatedTime || 0;
+                        this.laps = state.laps || [];
+                        
+                        // Apply saved theme
+                        if (state.theme) {
+                            document.documentElement.setAttribute('data-theme', state.theme);
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Could not load state from localStorage', e);
+                }
+            }
+            
+            toggleTheme() {
+                const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                
+                document.documentElement.setAttribute('data-theme', newTheme);
+                this.saveState();
+            }
+        }
+
+        // Initialize the stopwatch when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const stopwatch = new Stopwatch();
+            
+            // Expose for testing (optional)
+            window.__stopwatch = stopwatch;
+        });
+    </script>
+</body>
+</html>
